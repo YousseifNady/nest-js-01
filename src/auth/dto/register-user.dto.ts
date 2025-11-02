@@ -10,6 +10,6 @@ export class RegisterUserDto {
   email: string;
 
   @IsNotEmpty()
-  @MinLength(8)
+  @MinLength(4)
   password: string;
 }
