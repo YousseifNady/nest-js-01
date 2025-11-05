@@ -1,9 +1,1 @@
-import { Module } from '@nestjs/common';
-
-@Module({
-  imports: [],
-  controllers: [],
-  providers: [],
-  exports: [],
-})
-export class UserModule {}
+import { Module } from '@nestjs/common';import { UserService } from './user.service';import { UserController } from './user.controller';import { TypeOrmModule } from '@nestjs/typeorm';import { UserEntity } from './entities/user.entity';import { APP_GUARD } from '@nestjs/core';import { JwtAuthGuard } from '../auth/guards/auth.guard';import { AuthModule } from '../auth/auth.module';@Module({  imports: [TypeOrmModule.forFeature([UserEntity]), AuthModule],  controllers: [UserController],  providers: [    UserService,    {      provide: APP_GUARD,      useClass: JwtAuthGuard,    },  ],  exports: [],})export class UserModule {}

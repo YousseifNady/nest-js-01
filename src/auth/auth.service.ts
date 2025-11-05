@@ -4,11 +4,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Repository } from 'typeorm';
-import { UserEntity } from '../user/user.entity';
+import { UserEntity } from '../user/entities/user.entity';
 import { RegisterUserDto } from './dto/register-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LoginUserDto } from './dto/login-user.dto';
 import { JwtService } from '@nestjs/jwt';
+import { RegisterUserInterface } from './interfaces/register-user.interface';
+import { LoginUserInterface } from './interfaces/login-user.interface';
+import { Request } from 'express';
+import { JwtPayloadInterface } from './interfaces/jwt-payload.interface';
 
 @Injectable()
 export class AuthService {
@@ -17,7 +21,7 @@ export class AuthService {
     private readonly userRepository: Repository<UserEntity>,
     private readonly jwtService: JwtService,
   ) {}
-  async register(authData: RegisterUserDto) {
+  async register(authData: RegisterUserDto): Promise<RegisterUserInterface> {
     const existingUser = await this.userRepository.findOne({
       where: { email: authData.email },
     });
@@ -35,7 +39,7 @@ export class AuthService {
     };
   }
 
-  async login(data: LoginUserDto) {
+  async login(data: LoginUserDto): Promise<LoginUserInterface> {
     const userData = await this.userRepository.findOneBy({ email: data.email });
 
     if (!userData) {
@@ -45,10 +49,7 @@ export class AuthService {
     return {
       message: 'User logged successfully',
       data: {
-        user: {
-          name: userData.name,
-          email: userData.email,
-        },
+        user: userData,
         accessToken: this.generateAccessToken(userData),
       },
     };
@@ -59,5 +60,45 @@ export class AuthService {
       email: data.email,
       expiresIn: Math.floor(Date.now() / 1000) - 30,
     });
+  }
+
+  async verifyAuth(request: Request) {
+    const token = this.extractTokenFromHeader(request);
+
+    if (!token) {
+      throw new UnauthorizedException('Token not found');
+    }
+    try {
+      const payload: JwtPayloadInterface = await this.jwtService.verifyAsync(
+        token,
+        {
+          secret: 'hard!to-guess_secret',
+        },
+      );
+
+      const user = await this.userRepository.findOne({
+        where: { email: payload.email },
+      });
+
+      if (!user) {
+        throw new UnauthorizedException('User not found');
+      }
+
+      request['user'] = user;
+
+      return true;
+    } catch (error) {
+      throw new UnauthorizedException(error);
+    }
+  }
+
+  extractTokenFromHeader(request: Request): string | undefined {
+    const authHeader = request.headers.authorization;
+    if (!authHeader) {
+      return undefined;
+    }
+
+    const [type, token] = authHeader.split(' ');
+    return type === 'Bearer' ? token : undefined;
   }
 }
