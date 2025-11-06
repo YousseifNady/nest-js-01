@@ -1,12 +1,15 @@
 import {
   BeforeInsert,
+  BeforeUpdate,
   Column,
   Entity,
+  OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { IsEmail } from 'class-validator';
 import * as argon2 from 'argon2';
 import { Exclude } from 'class-transformer';
+import { ArticleEntity } from '../../article/entities/article.entity';
 
 @Entity('user')
 export class UserEntity {
@@ -28,4 +31,24 @@ export class UserEntity {
   async hashedPassword() {
     this.password = await argon2.hash(this.password);
   }
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  created_at: Date;
+
+  @BeforeInsert()
+  createTimestamp() {
+    this.created_at = new Date();
+  }
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  update_at: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  updateTimestamp() {
+    this.update_at = new Date();
+  }
+
+  @OneToMany(() => ArticleEntity, (article) => article.user_id)
+  articles: ArticleEntity[];
 }

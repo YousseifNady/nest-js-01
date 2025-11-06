@@ -1,6 +1,6 @@
 import { UserEntity } from '../entities/user.entity';
 
-export interface AllUsersInterface {
+export interface UserInterface {
   message: string;
-  data: Array<UserEntity>;
+  data: UserEntity;
 }
