@@ -33,6 +33,7 @@ export class UserEntity {
   }
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @Exclude()
   created_at: Date;
 
   @BeforeInsert()
@@ -41,6 +42,7 @@ export class UserEntity {
   }
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @Exclude()
   update_at: Date;
 
   @BeforeInsert()
@@ -49,6 +51,9 @@ export class UserEntity {
     this.update_at = new Date();
   }
 
-  @OneToMany(() => ArticleEntity, (article) => article.user_id)
+  @OneToMany(() => ArticleEntity, (article) => article.user, {
+    cascade: true,
+    eager: false,
+  })
   articles: ArticleEntity[];
 }

@@ -2,10 +2,12 @@ import {
   BeforeUpdate,
   Column,
   Entity,
+  JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { UserEntity } from '../../user/entities/user.entity';
+import { Exclude } from 'class-transformer';
 
 @Entity()
 export class ArticleEntity {
@@ -19,12 +21,15 @@ export class ArticleEntity {
   content: string;
 
   @Column()
+  @Exclude()
   user_id: number;
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @Exclude()
   created_at: Date;
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @Exclude()
   update_at: Date;
 
   @BeforeUpdate()
@@ -33,5 +38,6 @@ export class ArticleEntity {
   }
 
   @ManyToOne(() => UserEntity, (user) => user.articles)
+  @JoinColumn({ name: 'user_id' })
   user: UserEntity;
 }
